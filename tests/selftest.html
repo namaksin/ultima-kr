@@ -13,10 +13,14 @@
     import { KO } from '../src/games/ultima1/locales/ko.js';
     import { EN } from '../src/games/ultima1/locales/en.js';
     import { Ultima1Engine } from '../src/games/ultima1/engine.js';
+    import { U2_KO } from '../src/games/ultima2/locales/ko.js';
+    import { U2_EN } from '../src/games/ultima2/locales/en.js';
+    import { Ultima2Engine } from '../src/games/ultima2/engine.js';
     import { buildSpriteAtlas } from '../src/renderer/sprites.js';
     import { renderViewport2D } from '../src/renderer/viewport2d.js';
     import { renderDungeon3D } from '../src/renderer/dungeon3d.js';
     import { renderSpace } from '../src/renderer/space.js';
+    import { renderUltima2Space } from '../src/renderer/space_u2.js';
 
     const results = [];
     function assert(cond, msg) {
@@ -132,7 +136,58 @@
         // Save/Deserialize round-trip
         const snap = engine.serialize();
         engine.deserialize(snap);
-        assert(engine.state.hero.name === '아바타', 'Serialize/Deserialize round-trip passed');
+        assert(engine.state.hero.name === '아바타', 'U1 Serialize/Deserialize round-trip passed');
+
+        // 5. Full Ultima II Engine lifecycle test
+        const i18n2 = new I18n({ ko: U2_KO, en: U2_EN }, 'ko');
+        let u2Victory = false;
+        const u2 = new Ultima2Engine({
+          i18n: i18n2,
+          audio: dummyAudio,
+          onStateChange() {},
+          onOpenModal() {},
+          onVictory() { u2Victory = true; },
+        });
+        u2.newGame({
+          name: '시간여행자',
+          raceId: 'fuzzy',
+          classId: 'wizard',
+          allocated: { str: 4, agi: 6, sta: 6, cha: 2, wis: 4, int: 8 },
+        });
+        assert(u2.state.overworld.eraId === '1990_ad', 'U2 starts in 1990 A.D.');
+        renderViewport2D(ctx, u2, sprites, 3100);
+
+        // Time Door to 2112 A.D.
+        u2.state.overworld.x = 25; u2.state.overworld.y = 30;
+        u2.handleAction({ type: 'command', command: 'enter' });
+        assert(u2.state.overworld.eraId === '2112_ad', 'U2 traveled to 2112 A.D.');
+
+        // Launch Rocket -> Solar System -> Land on Planet X -> Get Ring of Father Antos
+        u2.state.hero.ownedVehicles.push('rocket');
+        u2.state.hero.vehicleId = 'rocket';
+        u2.state.hero.armorId = 'power_armor';
+        u2.handleAction({ type: 'command', command: 'klimb' });
+        assert(u2.state.mode === 'space', 'U2 launched Rocket into Solar System');
+        u2.state.space.selectedIdx = 9; // Planet X
+        renderUltima2Space(ctx, u2, 3300);
+        u2.handleAction({ type: 'command', command: 'use' });
+        assert(u2.state.overworld.planetId === 'planet_x', 'U2 landed on Planet X');
+        u2.grantFatherAntosRing();
+        assert(u2.state.hero.hasRing, 'U2 received Ring of Father Antos');
+
+        // Claim Enilno & defeat Minax in Castle Shadowguard
+        u2.state.hero.ownedWeapons.push('enilno');
+        u2.state.hero.weaponId = 'enilno';
+        u2.state.overworld.worldKind = 'era';
+        u2.state.overworld.eraId = 'legends';
+        u2.state.overworld.x = 32; u2.state.overworld.y = 24;
+        u2.handleAction({ type: 'command', command: 'enter' });
+        assert(u2.state.mode === 'minax', 'U2 entered Castle Shadowguard');
+        renderViewport2D(ctx, u2, sprites, 3600);
+        const minax = u2.state.interior.npcs.find((n) => n.role === 'minax');
+        u2.state.hero.hp = 9999;
+        while (!u2Victory && minax.hp > 0) u2._attackInteriorNpc(minax);
+        assert(u2Victory && u2.state.victory, 'U2 defeated Minax and triggered Victory');
 
         document.getElementById('out').textContent = 'ALL_PASSED\n' + results.join('\n');
         await fetch('/__test_result', { method: 'POST', body: JSON.stringify({ ok: true, results }) });

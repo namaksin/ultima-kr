@@ -1,9 +1,8 @@
-import { TILES, WORLD_W, WORLD_H } from '../games/ultima1/data/worldgen.js';
-import { INT_TILES } from '../games/ultima1/data/towngen.js';
-import { DNG_TILES } from '../games/ultima1/data/dungeongen.js';
+import { WORLD_W, WORLD_H } from '../games/ultima1/data/worldgen.js';
 
 /**
  * 2D 타일맵 + Ultima V 실시간 시야(LOS) + 동적 횃불 광원 + VFX 렌더러
+ * 울티마 1 & 울티마 2 (5개 시대 + 9개 행성 + 마을/성/던전/탑) 공용 지원
  * 논리 뷰포트: 15 x 11 타일 × 32px = 480 x 352 (16x16 스프라이트의 정확한 2배 정수 스케일)
  */
 
@@ -11,7 +10,7 @@ export const VIEW_COLS = 15;
 export const VIEW_ROWS = 11;
 export const TILE_PX = 32;
 
-const OW_TILE_KEYS = [
+const DEFAULT_OW_KEYS = [
   'deep_water',
   'shallow_water',
   'grass',
@@ -27,7 +26,7 @@ const OW_TILE_KEYS = [
   'time_machine',
 ];
 
-const INT_TILE_KEYS = [
+const DEFAULT_INT_KEYS = [
   'grass',
   'wall',
   'floor',
@@ -42,17 +41,19 @@ const INT_TILE_KEYS = [
   'forcefield',
   'gem_immortality',
   'chest',
+  'enilno_pedestal',
 ];
 
 const DNG_TILE_KEYS = [
   'floor',
   'wall',
   'door_closed',
-  'wall', // secret_wall looks like wall until searched!
+  'wall', // secret_wall looks like wall until searched
   'ladder_up',
   'ladder_down',
   'chest',
   'coffin',
+  'enilno_pedestal',
 ];
 
 export function renderViewport2D(ctx, engine, sprites, nowMs) {
@@ -71,6 +72,17 @@ export function renderViewport2D(ctx, engine, sprites, nowMs) {
   const camY = pos.y - halfY;
 
   const mode = state.mode;
+  const owKeys = engine.overworldTileKeys || DEFAULT_OW_KEYS;
+  const intKeys = engine.interiorTileKeys || DEFAULT_INT_KEYS;
+
+  // 현재 오버월드 맵 정보 (울티마 1은 단일 world, 울티마 2는 현재 시대/행성 맵 반환)
+  const owMap = engine.getCurrentOverworldMap ? engine.getCurrentOverworldMap() : {
+    width: WORLD_W,
+    height: WORLD_H,
+    tiles: engine.world.tiles,
+    explored: state.overworld?.explored,
+    oobTile: 'deep_water',
+  };
 
   for (let sy = 0; sy < VIEW_ROWS; sy++) {
     for (let sx = 0; sx < VIEW_COLS; sx++) {
@@ -84,22 +96,23 @@ export function renderViewport2D(ctx, engine, sprites, nowMs) {
       const isVisible = visible.has(`${wx},${wy}`);
 
       if (mode === 'overworld') {
-        if (wx < 0 || wy < 0 || wx >= WORLD_W || wy >= WORLD_H) {
-          spriteKey = `deep_water_${animFrame}`;
+        if (wx < 0 || wy < 0 || wx >= owMap.width || wy >= owMap.height) {
+          const oob = owMap.oobTile || 'deep_water';
+          spriteKey = oob === 'deep_water' || oob === 'shallow_water' ? `${oob}_${animFrame}` : oob;
         } else {
-          const t = engine.world.tiles[wy * WORLD_W + wx];
-          let base = OW_TILE_KEYS[t] || 'grass';
+          const t = owMap.tiles[wy * owMap.width + wx];
+          let base = owKeys[t] || 'grass';
           if (base === 'deep_water' || base === 'shallow_water') base = `${base}_${animFrame}`;
           spriteKey = base;
-          isExplored = Boolean(state.overworld.explored[wy * WORLD_W + wx]);
+          isExplored = owMap.explored ? Boolean(owMap.explored[wy * owMap.width + wx]) : true;
         }
-      } else if (mode === 'interior' || mode === 'mondain') {
+      } else if (mode === 'interior' || mode === 'mondain' || mode === 'minax') {
         const map = state.interior;
         if (wx < 0 || wy < 0 || wx >= map.width || wy >= map.height) {
-          spriteKey = mode === 'mondain' ? 'wall' : 'grass';
+          spriteKey = mode === 'mondain' || mode === 'minax' ? 'wall' : 'grass';
         } else {
           const t = map.tiles[wy * map.width + wx];
-          let base = INT_TILE_KEYS[t] || 'floor';
+          let base = intKeys[t] || 'floor';
           if (base === 'shallow_water') base = `shallow_water_${animFrame}`;
           spriteKey = base;
           isExplored = true;
@@ -122,7 +135,6 @@ export function renderViewport2D(ctx, engine, sprites, nowMs) {
         ctx.drawImage(img, px, py, TILE_PX, TILE_PX);
       }
 
-      // LOS 안개 (탐험했지만 현재 시야 밖인 타일)
       if (!isVisible) {
         ctx.fillStyle = mode === 'dungeon' ? 'rgba(6, 8, 14, 0.72)' : 'rgba(8, 11, 20, 0.56)';
         ctx.fillRect(px, py, TILE_PX, TILE_PX);
@@ -134,7 +146,8 @@ export function renderViewport2D(ctx, engine, sprites, nowMs) {
   const bob = animFrame === 1 ? -1 : 0;
 
   if (mode === 'overworld') {
-    for (const e of state.overworld.enemies) {
+    const enemies = state.overworld.enemies || [];
+    for (const e of enemies) {
       if (!visible.has(`${e.x},${e.y}`)) continue;
       const sx = e.x - camX;
       const sy = e.y - camY;
@@ -143,7 +156,7 @@ export function renderViewport2D(ctx, engine, sprites, nowMs) {
       ctx.drawImage(sp, sx * TILE_PX, sy * TILE_PX + bob, TILE_PX, TILE_PX);
       drawHpMiniBar(ctx, sx * TILE_PX, sy * TILE_PX, e.hp, e.maxHp);
     }
-  } else if (mode === 'interior' || mode === 'mondain') {
+  } else if (mode === 'interior' || mode === 'mondain' || mode === 'minax') {
     for (const npc of state.interior.npcs) {
       if (npc.hp <= 0 || !visible.has(`${npc.x},${npc.y}`)) continue;
       const sx = npc.x - camX;
@@ -166,26 +179,26 @@ export function renderViewport2D(ctx, engine, sprites, nowMs) {
     }
   }
 
-  // 플레이어 렌더링 (탑승 탈것 반영)
+  // 플레이어 렌더링
   const heroSpriteKey = mode === 'overworld' && state.hero.vehicleId !== 'foot' ? state.hero.vehicleId : 'hero';
   const heroSprite = sprites[heroSpriteKey] || sprites.hero;
   ctx.drawImage(heroSprite, halfX * TILE_PX, halfY * TILE_PX + bob, TILE_PX, TILE_PX);
 
-  // 따뜻한 횃불 동적 광원 (던전/성/몬데인)
-  if (mode === 'dungeon' || mode === 'mondain' || state.hero.torchTurns > 0) {
+  // 따뜻한 횃불 동적 광원
+  if (mode === 'dungeon' || mode === 'mondain' || mode === 'minax' || state.hero.torchTurns > 0) {
     const flicker = Math.sin(nowMs / 130) * 6;
     const cx = (halfX + 0.5) * TILE_PX;
     const cy = (halfY + 0.5) * TILE_PX;
-    const rad = (state.hero.torchTurns > 0 ? 170 : 105) + flicker;
+    const rad = (state.hero.torchTurns > 0 ? 170 : 110) + flicker;
     const grad = ctx.createRadialGradient(cx, cy, 12, cx, cy, rad);
-    grad.addColorStop(0, 'rgba(255, 195, 98, 0.16)');
+    grad.addColorStop(0, mode === 'minax' ? 'rgba(210, 120, 255, 0.16)' : 'rgba(255, 195, 98, 0.16)');
     grad.addColorStop(0.55, 'rgba(255, 160, 66, 0.05)');
     grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, VIEW_COLS * TILE_PX, VIEW_ROWS * TILE_PX);
   }
 
-  // Look 커서 렌더링
+  // Look 커서
   if (state.pendingAction?.type === 'look') {
     const lx = (state.pendingAction.cx - camX) * TILE_PX;
     const ly = (state.pendingAction.cy - camY) * TILE_PX;
@@ -194,7 +207,7 @@ export function renderViewport2D(ctx, engine, sprites, nowMs) {
     ctx.strokeRect(lx + 1, ly + 1, TILE_PX - 2, TILE_PX - 2);
   }
 
-  // VFX 렌더링 (베기 / 떠다니는 피해 수치)
+  // VFX
   engine.vfx = engine.vfx.filter((v) => nowMs - v.bornAt < v.duration);
   for (const v of engine.vfx) {
     const progress = (nowMs - v.bornAt) / v.duration;

@@ -988,5 +988,236 @@ export function buildSpriteAtlas() {
     '................',
   ]);
 
+  // ---- Ultima II Exclusive Tiles & Sprites ----
+  sprites.wasteland = bakeSolidPattern((ctx) => {
+    ctx.fillStyle = '#4f4033';
+    ctx.fillRect(0, 0, 16, 16);
+    ctx.fillStyle = '#695443';
+    ctx.fillRect(2, 2, 4, 2);
+    ctx.fillRect(9, 8, 5, 2);
+    ctx.fillStyle = '#362a21';
+    ctx.fillRect(4, 11, 4, 2);
+    ctx.fillRect(11, 3, 2, 2);
+    ctx.fillStyle = '#8c7258';
+    ctx.fillRect(3, 2, 1, 1);
+  });
+
+  sprites.crater = bakeSolidPattern((ctx) => {
+    ctx.fillStyle = '#5c4b47';
+    ctx.fillRect(0, 0, 16, 16);
+    ctx.fillStyle = '#7a655f';
+    ctx.fillRect(3, 3, 7, 5);
+    ctx.fillStyle = '#3b2e2c';
+    ctx.fillRect(4, 4, 5, 3);
+    ctx.fillStyle = '#8c756e';
+    ctx.fillRect(10, 11, 4, 3);
+    ctx.fillStyle = '#3b2e2c';
+    ctx.fillRect(11, 12, 2, 1);
+  });
+
+  sprites.time_door = bakeGrid([
+    '....kkkkkkkk....',
+    '..kkCCCCCCCCkk..',
+    '.kCCmmmmmmmmCCk.',
+    '.kCmVVCCCCVVmCk.',
+    'kCmVCCCWWCCCVmCk',
+    'kCmVCCWWWWCCVmCk',
+    'kCmVCWWmmWWCVmCk',
+    'kCmVCWWmmWWCVmCk',
+    'kCmVCCWWWWCCVmCk',
+    'kCmVCCCWWCCCVmCk',
+    '.kCmVVCCCCVVmCk.',
+    '.kCCmmmmmmmmCCk.',
+    '..kkCCCCCCCCkk..',
+    '....kkkkkkkk....',
+    '................',
+    '................',
+  ]);
+
+  sprites.tower = bakeGrid([
+    '.....kkkkkk.....',
+    '....kVVVVVVk....',
+    '...kVVmmmmVVk...',
+    '....kkkkkkkk....',
+    '....kSSSSSSk....',
+    '....kSSYYSSk....',
+    '....kSSSSSSk....',
+    '....kSSssSSk....',
+    '...kSSSSSSSSk...',
+    '...kSSkYYkSSk...',
+    '...kSSssssSSk...',
+    '...kSSkkkkSSk...',
+    '..kSSkddddkSSk..',
+    '..kSSkdDDdkSSk..',
+    '..kkkkkkkkkkkk..',
+    '................',
+  ]);
+
+  sprites.hotel = bakeGrid([
+    '................',
+    '..kkkkkkkkkkkk..',
+    '.kYYYYYYYYYYYYk.',
+    '.kYRRRRRRRRRRYk.',
+    'kYRRYYRRYYRRYYRk',
+    'kkkkkkkkkkkkkkkk',
+    'kTTTTTTTTTTTTTTk',
+    'kTffTTffTTffTTTk',
+    'kTffTTffTTffTTTk',
+    'kTTTTTTTTTTTTTTk',
+    'kTffTTkkkkTTffTk',
+    'kTTTTkDDDDkTTTTk',
+    'kTTTTkDYYDkTTTTk',
+    'kTTTTkDDDDkTTTTk',
+    'kkkkkkkkkkkkkkkk',
+    '................',
+  ]);
+
+  sprites.launchpad = bakeSolidPattern((ctx) => {
+    ctx.fillStyle = '#343c4d';
+    ctx.fillRect(0, 0, 16, 16);
+    ctx.fillStyle = '#53607a';
+    ctx.fillRect(2, 2, 12, 12);
+    ctx.fillStyle = '#e5b84b';
+    ctx.fillRect(2, 2, 3, 1);
+    ctx.fillRect(11, 2, 3, 1);
+    ctx.fillRect(2, 13, 3, 1);
+    ctx.fillRect(11, 13, 3, 1);
+    ctx.fillStyle = '#202634';
+    ctx.fillRect(5, 5, 6, 6);
+  });
+
+  sprites.plane = bakeGrid([
+    '.......kk.......',
+    '......kYYk......',
+    '......kRRk......',
+    '......kRRk......',
+    '.kkkkkkRRkkkkkk.',
+    'kRRRRRRWWWRRRRRk',
+    'kRRRRRWWWWWRRRRk',
+    '.kkkkkkRRkkkkkk.',
+    '......kRRk......',
+    '......kRRk......',
+    '......kRRk......',
+    '....kkkRRkkk....',
+    '...kRRRRRRRRk...',
+    '....kkkkkkkk....',
+    '......kYYk......',
+    '.......kk.......',
+  ]);
+
+  sprites.rocket = bakeGrid([
+    '.......kk.......',
+    '......kRRk......',
+    '.....kRRRRk.....',
+    '.....kWWWWk.....',
+    '....kWWCCWWk....',
+    '....kWWCCWWk....',
+    '....kWWWWWWk....',
+    '....kWSSSSWk....',
+    '...kWWSSSSWWk...',
+    '..kRRWWWWWWWRk..',
+    '.kRRRWWWWWWWRRk.',
+    '.kkk.kSSSSk.kkk.',
+    '.....kRYYRk.....',
+    '.....kYffYk.....',
+    '......kYYk......',
+    '................',
+  ]);
+
+  sprites.minax = bakeGrid([
+    '....kkVVVVkk....',
+    '...kVVmmmmVVk...',
+    '...kVnnnnnnVk...',
+    '...kVnRnnRnVk...',
+    '...kVnnnnnnVk...',
+    '....kVRRRRVk....',
+    '..kkRRRRRRRRkk..',
+    '.kRRVVRRRRVVRRk.',
+    'kRRkVVRRRRVVkRRk',
+    'kmmkRRRRRRRRkmmk',
+    '.kkRRRRVVRRRRkk.',
+    '..kRRRRVVRRRRk..',
+    '..kRRVVRRVVRRk..',
+    '.kRRRRRRRRRRRRk.',
+    '.kkkkkkkkkkkkkk.',
+    '................',
+  ]);
+
+  sprites.antos = bakeGrid([
+    '.....kkkkkk.....',
+    '....kCCCCCCk....',
+    '...kCCWWWWCCk...',
+    '...kCWnnnnWCk...',
+    '...kCWnknkWCk...',
+    '...kCWWWWWWCk...',
+    '..kkCCCCCCCCkk..',
+    '.kCCCCYYYYCCCCk.',
+    '.kCCkCCYYCCkCCk.',
+    '.kWWkCCCCCCkYk..',
+    '..kkCCCCCCCCkYk.',
+    '...kCCCCCCCCkYk.',
+    '...kCCWWWWCCk...',
+    '...kCCCCCCCCk...',
+    '...kkkkkkkkkk...',
+    '................',
+  ]);
+
+  sprites.clerk = bakeGrid([
+    '....kkkkkkkk....',
+    '...kYYYYYYYYk...',
+    '....knnnnnnk....',
+    '....knknknnk....',
+    '....knnnnnnk....',
+    '...kkBBBBBBkk...',
+    '..kBBWWWWWWBBk..',
+    '..kBBWWRRWWBBk..',
+    '..kBBkWWWWkBBk..',
+    '..knkBBBBBBknk..',
+    '...kkBBBBBBkk...',
+    '....kBBkkBBk....',
+    '....kBBkkBBk....',
+    '...kdddkkdddk...',
+    '...kkkk..kkkk...',
+    '................',
+  ]);
+
+  sprites.demon = bakeGrid([
+    'k..kk......kk..k',
+    'kVkVVk....kVVkVk',
+    'kVVkVVkkkkVVkVVk',
+    '.kVVVVVVVVVVVVk.',
+    '.kVVVRkVVkRVVVk.',
+    '..kVVVVVVVVVVk..',
+    'kkVVVVRRRRVVVVkk',
+    'kVVkVVVVVVVVkVVk',
+    'kVkVVVVVVVVVVkVk',
+    '.kkVVVVVVVVVVkk.',
+    '..kVVVVVVVVVVk..',
+    '..kVVVk..kVVVk..',
+    '..kVVVk..kVVVk..',
+    '.krrrrk..krrrrk.',
+    '.kkkkk....kkkkk.',
+    '................',
+  ]);
+
+  sprites.enilno_pedestal = bakeGrid([
+    '.......kk.......',
+    '......kCCk......',
+    '.....kCWWCk.....',
+    '.....kCWWCk.....',
+    '.....kCWWCk.....',
+    '.....kCWWCk.....',
+    '.....kCWWCk.....',
+    '...kkYYYYYYkk...',
+    '...kYYYYYYYYk...',
+    '.....kkYYkk.....',
+    '......kYYk......',
+    '....kkSSSSkk....',
+    '...kSSSSSSSSk...',
+    '..kSSssssssSSk..',
+    '..kkkkkkkkkkkk..',
+    '................',
+  ]);
+
   return sprites;
 }

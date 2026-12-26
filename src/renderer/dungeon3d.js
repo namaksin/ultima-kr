@@ -150,13 +150,16 @@ export function renderDungeon3D(ctx, engine, sprites, nowMs) {
       ctx.stroke();
     }
 
-    // 정면 오브젝트 (사다리/상자/관)
+    // 정면 오브젝트 (사다리/상자/관/에닐노 제단)
     if (dist >= 1 && !isSolid(tileCenter)) {
       const objSize = far.h * 0.52;
       const ox = w / 2 - objSize / 2;
       if (tileCenter === DNG_TILES.CHEST || tileCenter === DNG_TILES.COFFIN) {
         const sp = sprites[tileCenter === DNG_TILES.CHEST ? 'chest' : 'coffin'];
         if (sp) ctx.drawImage(sp, ox, far.y + far.h - objSize * 0.9, objSize, objSize);
+      } else if (tileCenter === 8) {
+        const sp = sprites.enilno_pedestal;
+        if (sp) ctx.drawImage(sp, ox, far.y + far.h - objSize * 1.15, objSize, objSize * 1.15);
       } else if (tileCenter === DNG_TILES.LADDER_UP) {
         const sp = sprites.ladder_up;
         if (sp) ctx.drawImage(sp, ox, far.y + 4, objSize, far.h - 8);
@@ -230,9 +233,9 @@ export function renderDungeon3D(ctx, engine, sprites, nowMs) {
   ctx.fillStyle = '#f2d99b';
   ctx.font = '12px Galmuri11, monospace';
   ctx.textAlign = 'left';
-  ctx.fillText(`지하 ${d.depth}층 · ${DIRS[d.facing].label}`, 16, 25);
+  ctx.fillText(`${d.isTower ? `지상 ${d.depth}층` : `지하 ${d.depth}층`} · ${DIRS[d.facing].label}`, 16, 25);
   ctx.fillStyle = '#9db0cf';
-  ctx.fillText(`전과 회복 +${d.killsThisRun * 18}HP`, 16, 42);
+  ctx.fillText(d.isTower ? `탑 탐색 (${d.depth}/${floor.maxDepth || 4}F)` : `전과 회복 +${d.killsThisRun * 18}HP`, 16, 42);
 
   // 우상단 실시간 오토맵 (U5 리마스터 핵심 QoL!)
   drawDungeonAutomap(ctx, d, floor, w - 104, 8, 96);

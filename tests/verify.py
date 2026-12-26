@@ -64,6 +64,8 @@ def check_sprites():
     for rel in [
         "src/games/ultima1/data/definitions.js",
         "src/games/ultima1/data/towngen.js",
+        "src/games/ultima2/data/definitions.js",
+        "src/games/ultima2/data/towngen.js",
     ]:
         txt = (ROOT / rel).read_text(encoding="utf-8")
         for sp in re.findall(r"sprite:\s*'([a-z0-9_]+)'", txt):
@@ -73,17 +75,21 @@ def check_sprites():
 
 
 def check_locales():
-    ko_txt = (ROOT / "src/games/ultima1/locales/ko.js").read_text(encoding="utf-8")
-    en_txt = (ROOT / "src/games/ultima1/locales/en.js").read_text(encoding="utf-8")
-    ko_keys = set(re.findall(r"'([^']+)':", ko_txt))
-    en_keys = set(re.findall(r"'([^']+)':", en_txt))
-    only_ko = ko_keys - en_keys
-    only_en = en_keys - ko_keys
-    if only_ko:
-        ERRORS.append(f"Locale keys only in KO: {sorted(only_ko)}")
-    if only_en:
-        ERRORS.append(f"Locale keys only in EN: {sorted(only_en)}")
-    print(f"[OK] Locales checked: {len(ko_keys)} keys in KO and EN")
+    for label, ko_rel, en_rel in [
+        ("Ultima 1", "src/games/ultima1/locales/ko.js", "src/games/ultima1/locales/en.js"),
+        ("Ultima 2", "src/games/ultima2/locales/ko.js", "src/games/ultima2/locales/en.js"),
+    ]:
+        ko_txt = (ROOT / ko_rel).read_text(encoding="utf-8")
+        en_txt = (ROOT / en_rel).read_text(encoding="utf-8")
+        ko_keys = set(re.findall(r"'([^']+)':", ko_txt))
+        en_keys = set(re.findall(r"'([^']+)':", en_txt))
+        only_ko = ko_keys - en_keys
+        only_en = en_keys - ko_keys
+        if only_ko:
+            ERRORS.append(f"{label} locale keys only in KO: {sorted(only_ko)}")
+        if only_en:
+            ERRORS.append(f"{label} locale keys only in EN: {sorted(only_en)}")
+        print(f"[OK] {label} locales checked: {len(ko_keys)} keys in KO and EN")
 
 
 def check_dom_ids():

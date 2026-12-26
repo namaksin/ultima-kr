@@ -177,7 +177,51 @@ html, body {
   color: var(--accent-gold);
   font-size: 13px;
   letter-spacing: 3px;
-  margin-bottom: 10px;
+  margin-bottom: 12px;
+}
+
+.series-selector {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.series-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 9px 10px;
+  font-family: var(--font-pixel);
+  background: var(--bg-inset);
+  border: 2px solid var(--border-stone);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.series-tab strong {
+  font-size: 15px;
+  color: var(--text-main);
+}
+
+.series-tab span {
+  font-size: 11px;
+}
+
+.series-tab.active {
+  border-color: var(--border-gold);
+  background: rgba(201, 162, 82, 0.18);
+  color: #f6dca0;
+}
+
+.series-tab.active strong {
+  color: #ffeaaf;
+}
+
+.series-tab:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .title-main {
