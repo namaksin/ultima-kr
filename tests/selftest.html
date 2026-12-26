@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <title>Ultima I KR — Automated Self-Test</title>
+</head>
+<body>
+  <pre id="out">Running tests...</pre>
+  <script type="module">
+    import { attachJosa, formatKoreanTemplate } from '../src/core/josa.js';
+    import { computeVisibility } from '../src/core/los.js';
+    import { I18n } from '../src/core/i18n.js';
+    import { KO } from '../src/games/ultima1/locales/ko.js';
+    import { EN } from '../src/games/ultima1/locales/en.js';
+    import { Ultima1Engine } from '../src/games/ultima1/engine.js';
+    import { buildSpriteAtlas } from '../src/renderer/sprites.js';
+    import { renderViewport2D } from '../src/renderer/viewport2d.js';
+    import { renderDungeon3D } from '../src/renderer/dungeon3d.js';
+    import { renderSpace } from '../src/renderer/space.js';
+
+    const results = [];
+    function assert(cond, msg) {
+      if (!cond) throw new Error('FAIL: ' + msg);
+      results.push('PASS: ' + msg);
+    }
+
+    async function run() {
+      try {
+        // 1. Korean Josa tests
+        assert(attachJosa('해골', '을를') === '해골을', 'josa batchim 을');
+        assert(attachJosa('오크', '을를') === '오크를', 'josa no-batchim 를');
+        assert(attachJosa('대검', '으로로') === '대검으로', 'josa batchim 으로');
+        assert(attachJosa('칼', '으로로') === '칼로', 'josa rieul 로');
+        assert(attachJosa('단검', '이가') === '단검이', 'josa 이');
+        assert(attachJosa('아바타', '아야') === '아바타야', 'josa 야');
+        assert(
+          formatKoreanTemplate('{weapon:으로로} {target:을를} 공격했다!', { weapon: '대검', target: '오크' }) ===
+            '대검으로 오크를 공격했다!',
+          'Korean template formatting'
+        );
+
+        // 2. LOS test
+        const vis = computeVisibility(5, 5, 4, (x, y) => x === 5 && y === 3);
+        assert(vis.has('5,5') && vis.has('5,4') && vis.has('5,3'), 'LOS sees up to wall');
+        assert(!vis.has('5,2'), 'LOS blocked behind wall');
+
+        // 3. Sprite atlas & renderers
+        const sprites = buildSpriteAtlas();
+        assert(Object.keys(sprites).length >= 35, 'Sprite atlas baked >= 35 sprites');
+        const canvas = document.createElement('canvas');
+        canvas.width = 480;
+        canvas.height = 352;
+        const ctx = canvas.getContext('2d');
+
+        // 4. Full Ultima I Engine lifecycle test
+        const i18n = new I18n({ ko: KO, en: EN }, 'ko');
+        const dummyAudio = { unlock() {}, playBgm() {}, stopBgm() {}, sfx() {}, toggleMute() { return true; } };
+        let victoryFired = false;
+        const engine = new Ultima1Engine({
+          i18n,
+          audio: dummyAudio,
+          onStateChange() {},
+          onOpenModal() {},
+          onVictory() { victoryFired = true; },
+        });
+
+        engine.newGame({
+          name: '아바타',
+          raceId: 'elf',
+          classId: 'fighter',
+          allocated: { str: 10, agi: 8, sta: 8, cha: 2, wis: 1, int: 1 },
+        });
+        assert(engine.state.mode === 'overworld', 'Starts in overworld');
+        renderViewport2D(ctx, engine, sprites, 1000);
+
+        // Enter Castle British (30, 28)
+        engine.state.overworld.x = 30;
+        engine.state.overworld.y = 28;
+        engine.handleAction({ type: 'command', command: 'enter' });
+        assert(engine.state.mode === 'interior' && engine.state.interior.kind === 'castle', 'Entered Castle British');
+        renderViewport2D(ctx, engine, sprites, 1500);
+
+        // Offer gold to King & accept quest
+        assert(engine.offerGoldToKing(50), 'King pence-for-HP works');
+        const qRes = engine.interactKingQuest('castle_british');
+        assert(qRes.status === 'accepted', 'King quest accepted');
+
+        // Leave castle, enter Dungeon (22, 24)
+        engine.state.mode = 'overworld';
+        engine.state.overworld.x = 22;
+        engine.state.overworld.y = 24;
+        engine.handleAction({ type: 'command', command: 'enter' });
+        assert(engine.state.mode === 'dungeon' && engine.state.dungeon.depth === 1, 'Entered Dungeon L1');
+        engine.handleAction({ type: 'command', command: 'ignite' });
+        assert(engine.state.hero.torchTurns === 120, 'Torch ignited');
+        renderDungeon3D(ctx, engine, sprites, 2000);
+        engine.handleAction({ type: 'command', command: 'toggle_dungeon_view' });
+        assert(engine.state.dungeon.viewMode === 'topdown', 'Toggled dungeon view to topdown');
+        renderViewport2D(ctx, engine, sprites, 2200);
+
+        // Space Mode & Space Ace
+        engine.state.mode = 'overworld';
+        engine.state.hero.ownedVehicles.push('shuttle');
+        engine.state.hero.vehicleId = 'shuttle';
+        engine.handleAction({ type: 'command', command: 'klimb' });
+        assert(engine.state.mode === 'space', 'Launched into Space');
+        renderSpace(ctx, engine, 2500);
+        engine._startSpaceCombat(engine.state.space.squadrons[0]);
+        assert(engine.state.space.submode === 'combat', 'Entered Space Combat');
+        renderSpace(ctx, engine, 2600);
+        engine._landFromSpace();
+        assert(engine.state.mode === 'overworld', 'Landed back on Sosaria');
+
+        // Time Machine -> Mondain Endgame -> Victory
+        engine.state.hero.gems = { red: true, green: true, blue: true, white: true };
+        engine.state.hero.spaceAce = true;
+        engine.state.hero.weaponId = 'blaster';
+        engine.state.overworld.x = engine.world.timeMachinePos.x;
+        engine.state.overworld.y = engine.world.timeMachinePos.y;
+        engine.handleAction({ type: 'command', command: 'enter' });
+        assert(engine.state.mode === 'mondain', 'Traveled via Time Machine to Mondain Castle');
+        renderViewport2D(ctx, engine, sprites, 3000);
+
+        // Shatter Gem of Immortality & Defeat Mondain
+        while (!engine.state.interior.gemBroken) engine._attackGemOfImmortality();
+        assert(engine.state.interior.gemBroken, 'Shattered Gem of Immortality');
+        const mondain = engine.state.interior.npcs.find((n) => n.role === 'mondain');
+        engine.state.hero.hp = 9999;
+        while (!victoryFired && mondain.hp > 0) engine._attackInteriorNpc(mondain);
+        assert(victoryFired && engine.state.victory, 'Defeated Mondain and triggered Victory');
+
+        // Save/Deserialize round-trip
+        const snap = engine.serialize();
+        engine.deserialize(snap);
+        assert(engine.state.hero.name === '아바타', 'Serialize/Deserialize round-trip passed');
+
+        document.getElementById('out').textContent = 'ALL_PASSED\n' + results.join('\n');
+        await fetch('/__test_result', { method: 'POST', body: JSON.stringify({ ok: true, results }) });
+      } catch (err) {
+        document.getElementById('out').textContent = 'FAILED\n' + err.stack;
+        await fetch('/__test_result', { method: 'POST', body: JSON.stringify({ ok: false, error: err.stack }) });
+      }
+    }
+    run();
+  </script>
+</body>
+</html>
